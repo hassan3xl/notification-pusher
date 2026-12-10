@@ -9,7 +9,7 @@ from notify_python import NotifyClient
 def run_demo():
     print("Initializing NotifyClient...")
     client = NotifyClient(
-        base_url="https://notification.qstack.com.ng",
+        base_url="https://notification.mercanest.com.ng",
         api_key="dev-key-123"
     )
     

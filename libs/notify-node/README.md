@@ -14,7 +14,10 @@ npm install ../notify-node
 const { NotifyClient } = require("notify-node");
 
 // Initialize the client with the server URL and your API Key
-const client = new NotifyClient("https://notification.qstack.com.ng", "your-api-key-here");
+const client = new NotifyClient(
+  "https://notification.mercanest.com.ng",
+  "your-api-key-here",
+);
 
 // Send a notification
 async function run() {
@@ -25,8 +28,8 @@ async function run() {
       "You have received a new notification!",
       {
         message_id: "msg_abc123",
-        sender: "System Admin"
-      }
+        sender: "System Admin",
+      },
     );
     console.log("Notification sent successfully:", response);
   } catch (error) {

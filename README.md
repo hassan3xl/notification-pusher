@@ -54,15 +54,20 @@ notification-pusher/
 ## Getting Started
 
 ### 1. Build and Run the Stack
+
 Start the PostgreSQL, Redis, and FastAPI backend services:
+
 ```bash
 docker compose up --build -d
 ```
+
 The application will automatically wait for the database and Redis to accept connections before booting. On the first startup, the microservice will automatically compile all tables and seed a default admin user.
 
 ### 2. Access the Admin Dashboard
+
 Open your web browser and navigate to:
-- **URL**: [https://notification.qstack.com.ng/admin](https://notification.qstack.com.ng/admin)
+
+- **URL**: [https://notification.mercanest.com.ng/admin](https://notification.mercanest.com.ng/admin)
 - **Default Username**: `admin`
 - **Default Password**: `admin123`
 
@@ -71,14 +76,16 @@ Open your web browser and navigate to:
 ## API Reference Summary
 
 ### Authentication APIs
+
 - `POST /api/v1/auth/register` - Create a user account (The first registered user is granted Admin privileges).
 - `POST /api/v1/auth/login` - Authenticate credentials and return a JWT access token.
 - `GET /api/v1/auth/me` - Retrieve the current authenticated user's profile info.
 
 ### Notification APIs
+
 - `POST /api/v1/notifications/notify` - Dispatch/emit a notification.
-  - *Headers*: `X-API-Key: <your_api_key>`
-  - *Request Body*:
+  - _Headers_: `X-API-Key: <your_api_key>`
+  - _Request Body_:
     ```json
     {
       "channel": "user_123",
@@ -94,6 +101,7 @@ Open your web browser and navigate to:
 - `POST /api/v1/notifications/{notification_id}/read` - Mark a notification status as `read`.
 
 ### Admin Dashboard APIs
+
 - `GET /api/v1/admin/stats` - Fetch real-time counters, active sockets, and status counts.
 - `GET /api/v1/admin/api-keys` - List all generated client API keys.
 - `POST /api/v1/admin/api-keys` - Generate a new app API key.
@@ -106,17 +114,19 @@ Open your web browser and navigate to:
 ### 🐍 Python SDK (`libs/notify-python`)
 
 #### Installation
+
 ```bash
 pip install ./libs/notify-python
 ```
 
 #### Usage
+
 ```python
 from notify_python import NotifyClient
 
 # Initialize the client
 client = NotifyClient(
-    base_url="https://notification.qstack.com.ng",
+    base_url="https://notification.mercanest.com.ng",
     api_key="dev-key-123"  # or generate a custom key from the dashboard
 )
 
@@ -136,23 +146,28 @@ print(response)
 ### 🟢 Node.js SDK (`libs/notify-node`)
 
 #### Installation
+
 ```bash
 npm install ./libs/notify-node
 ```
 
 #### Usage
+
 ```javascript
 const { NotifyClient } = require("notify-node");
 
 // Initialize client (requires Node.js v18+)
-const client = new NotifyClient("https://notification.qstack.com.ng", "dev-key-123");
+const client = new NotifyClient(
+  "https://notification.mercanest.com.ng",
+  "dev-key-123",
+);
 
 async function run() {
   const response = await client.sendNotification(
     "user_123",
     "Deployment Completed",
     "Version 2.4.0 is now live in production.",
-    { environment: "production" }
+    { environment: "production" },
   );
   console.log(response);
 }
