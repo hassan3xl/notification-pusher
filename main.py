@@ -1,5 +1,9 @@
 import os
 import warnings
+from dotenv import load_dotenv
+
+load_dotenv()
+
 import uvicorn
 import socketio
 from fastapi import FastAPI, Depends, Request, Form, status, Response
@@ -37,7 +41,7 @@ def seed_admin_user():
                         RuntimeWarning,
                     )
                     return
-                bootstrap_password = "admin123"
+                bootstrap_password = "admin"
                 warnings.warn(
                     "Seeding dev admin with default password. Set ADMIN_BOOTSTRAP_PASSWORD in .env.",
                     RuntimeWarning,
