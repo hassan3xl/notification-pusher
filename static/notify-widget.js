@@ -218,11 +218,11 @@
         }
 
         const toast = document.createElement('div');
-        toast.style.background = 'rgba(30, 41, 59, 0.9)';
+        toast.style.background = 'rgba(9, 9, 11, 0.94)';
         toast.style.backdropFilter = 'blur(12px)';
         toast.style.webkitBackdropFilter = 'blur(12px)';
-        toast.style.border = '1px solid rgba(255, 255, 255, 0.1)';
-        toast.style.color = '#f8fafc';
+        toast.style.border = '1px solid #27272a';
+        toast.style.color = '#fafafa';
         toast.style.padding = '16px 20px';
         toast.style.borderRadius = '12px';
         toast.style.boxShadow = '0 10px 25px -5px rgba(0, 0, 0, 0.4)';
@@ -243,14 +243,14 @@
         const title = document.createElement('strong');
         title.style.fontSize = '14px';
         title.style.fontWeight = '600';
-        title.style.color = '#818cf8';
+        title.style.color = '#fafafa';
         title.textContent = data.title;
 
         const closeBtn = document.createElement('button');
         closeBtn.innerHTML = '&times;';
         closeBtn.style.background = 'none';
         closeBtn.style.border = 'none';
-        closeBtn.style.color = '#94a3b8';
+        closeBtn.style.color = '#71717a';
         closeBtn.style.fontSize = '18px';
         closeBtn.style.cursor = 'pointer';
         closeBtn.style.padding = '0';
@@ -267,7 +267,7 @@
         const body = document.createElement('p');
         body.style.margin = '0';
         body.style.fontSize = '13px';
-        body.style.color = '#e2e8f0';
+        body.style.color = '#a1a1aa';
         body.style.lineHeight = '1.4';
         body.textContent = data.body;
 

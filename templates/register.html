@@ -20,33 +20,33 @@
     </script>
     <style>
         body {
-            background-color: #0b0f19;
+            background-color: #000000;
             background-image: 
-                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
-                radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.15) 0px, transparent 50%);
+                radial-gradient(at 0% 0%, rgba(113, 113, 122, 0.14) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(63, 63, 70, 0.14) 0px, transparent 50%);
         }
         .glass-card {
-            background: rgba(17, 25, 40, 0.75);
+            background: rgba(9, 9, 11, 0.85);
             backdrop-filter: blur(16px) saturate(180%);
             -webkit-backdrop-filter: blur(16px) saturate(180%);
-            border: 1px solid rgba(255, 255, 255, 0.075);
+            border: 1px solid rgba(255, 255, 255, 0.08);
         }
     </style>
 </head>
-<body class="flex items-center justify-center min-h-screen text-slate-100 font-sans p-4">
+<body class="flex items-center justify-center min-h-screen text-zinc-100 font-sans p-4">
     <div class="w-full max-w-md glass-card rounded-2xl p-8 shadow-2xl relative overflow-hidden">
         <!-- Accent Glow -->
-        <div class="absolute -top-10 -left-10 w-40 h-40 bg-indigo-500 rounded-full blur-[80px] opacity-30"></div>
-        <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-purple-500 rounded-full blur-[80px] opacity-30"></div>
+        <div class="absolute -top-10 -left-10 w-40 h-40 bg-zinc-600 rounded-full blur-[80px] opacity-20"></div>
+        <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-zinc-700 rounded-full blur-[80px] opacity-20"></div>
 
         <div class="text-center mb-8 relative z-10">
-            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-500 mb-4 shadow-lg shadow-indigo-500/20">
-                <svg class="w-8 h-8 text-white animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-700 mb-4 shadow-lg shadow-black/50">
+                <svg class="w-8 h-8 text-zinc-100" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
                 </svg>
             </div>
-            <h1 class="text-3xl font-extrabold font-outfit bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400">Create Account</h1>
-            <p class="text-slate-400 mt-2 text-sm">Register to generate API keys & push notifications</p>
+            <h1 class="text-3xl font-extrabold font-outfit bg-clip-text text-transparent bg-gradient-to-r from-white to-zinc-400">Create Account</h1>
+            <p class="text-zinc-400 mt-2 text-sm">Register to generate API keys & push notifications</p>
         </div>
 
         {% if error %}
@@ -69,25 +69,25 @@
 
         <form action="/admin/register" method="POST" class="space-y-5 relative z-10">
             <div>
-                <label class="block text-sm font-semibold text-slate-300 mb-2" for="username">Username</label>
-                <input class="w-full bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all" 
+                <label class="block text-sm font-semibold text-zinc-300 mb-2" for="username">Username</label>
+                <input class="w-full bg-black/60 border border-zinc-800 rounded-xl px-4 py-3 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 transition-all" 
                        type="text" id="username" name="username" placeholder="Enter username" required autocomplete="username">
             </div>
 
             <div>
-                <label class="block text-sm font-semibold text-slate-300 mb-2" for="password">Password</label>
-                <input class="w-full bg-slate-950/50 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all" 
+                <label class="block text-sm font-semibold text-zinc-300 mb-2" for="password">Password</label>
+                <input class="w-full bg-black/60 border border-zinc-800 rounded-xl px-4 py-3 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 transition-all" 
                        type="password" id="password" name="password" placeholder="Create password" required autocomplete="new-password">
             </div>
 
-            <button class="w-full mt-2 bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white font-semibold py-3 px-4 rounded-xl shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/35 transition-all duration-300 active:scale-[0.98]" 
+            <button class="w-full mt-2 bg-zinc-100 hover:bg-white text-black font-semibold py-3 px-4 rounded-xl shadow-lg shadow-black/40 transition-all duration-200 active:scale-[0.98]" 
                     type="submit">
                 Register
             </button>
         </form>
 
-        <div class="mt-8 text-center text-sm text-slate-400 relative z-10">
-            Already have an account? <a href="/admin/login" class="text-indigo-400 hover:text-indigo-300 font-semibold underline decoration-2 decoration-indigo-500/30 underline-offset-4 transition-all">Sign In</a>
+        <div class="mt-8 text-center text-sm text-zinc-400 relative z-10">
+            Already have an account? <a href="/admin/login" class="text-zinc-200 hover:text-white font-semibold underline decoration-2 decoration-zinc-600 underline-offset-4 transition-all">Sign In</a>
         </div>
     </div>
 </body>
