@@ -5,11 +5,15 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn main:socket_app --host 0.0.0.0 --port $PORT
     envVars:
+      - key: FASTAPI_ENV
+        value: production
       - key: DATABASE_URL
-        sync: false # Neon DB connection string (enter when prompted on Render)
+        sync: false
       - key: REDIS_URL
-        sync: false # Render Redis connection string (enter when prompted on Render)
-      - key: JWT_SECRET
-        generateValue: true # Render will auto-generate a secure random secret
-      - key: VALID_API_KEYS
-        value: dev-key-123
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOW_PUBLIC_REGISTRATION
+        value: "false"
+      - key: CORS_ORIGINS
+        sync: false

@@ -1,25 +1,44 @@
-export class NotifyClient {
-    /**
-     * Node.js SDK client for the Notification Server.
-     */
-    constructor(baseUrl: string, apiKey: string);
+export interface NotifyClientOptions {
+  timeoutMs?: number;
+  maxRetries?: number;
+}
 
-    /**
-     * Send a notification to a specific channel (e.g. user_id).
-     */
-    sendNotification(
-        channel: string,
-        title: string,
-        body: string,
-        payload?: Record<string, any> | null
-    ): Promise<{
-        id: string;
-        channel: string;
-        title: string;
-        body: string;
-        payload: Record<string, any> | null;
-        status: string;
-        created_at: string;
-        read_at: string | null;
-    }>;
+export interface SendNotificationOptions {
+  recipientId?: string;
+  category?: "info" | "success" | "warning" | "error";
+}
+
+export interface NotificationResponse {
+  id: string;
+  channel: string;
+  recipient_id?: string | null;
+  source_app?: string | null;
+  category: string;
+  title: string;
+  body: string;
+  payload?: Record<string, any> | null;
+  status: string;
+  created_at: string;
+  read_at?: string | null;
+}
+
+export interface ChannelTokenResponse {
+  token: string;
+  channel: string;
+  expires_seconds: number;
+}
+
+export class NotifyClient {
+  constructor(baseUrl: string, apiKey: string, options?: NotifyClientOptions);
+  sendNotification(
+    channel: string,
+    title: string,
+    body: string,
+    payload?: Record<string, any> | null,
+    options?: SendNotificationOptions
+  ): Promise<NotificationResponse>;
+  createChannelToken(
+    channel: string,
+    expiresSeconds?: number
+  ): Promise<ChannelTokenResponse>;
 }

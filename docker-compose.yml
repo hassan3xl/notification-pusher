@@ -3,9 +3,9 @@ services:
     image: postgres:15-alpine
     container_name: notification-db
     environment:
-      POSTGRES_USER: devuser
-      POSTGRES_PASSWORD: dev_password
-      POSTGRES_DB: inventory_db
+      POSTGRES_USER: ${POSTGRES_USER:-devuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-notifications_db}
     ports:
       - "5433:5432"
     volumes:
@@ -40,10 +40,10 @@ services:
     environment:
       - DB_HOST=db
       - DB_PORT=5432
-      - DATABASE_URL=postgresql://devuser:dev_password@db:5432/inventory_db
-      - REDIS_URL=redis://redis:6379/0
-      - SECRET_KEY=your_secret_key
-      - FASTAPI_ENV=development
+      - DATABASE_URL=${DATABASE_URL:-postgresql://devuser:dev_password@db:5432/notifications_db}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - SECRET_KEY=${SECRET_KEY:-dev-insecure-secret-key-change-me}
+      - FASTAPI_ENV=${FASTAPI_ENV:-development}
     ports:
       - "8000:8000"
     depends_on:

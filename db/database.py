@@ -2,22 +2,26 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://devuser:dev_password@db:5432/inventory_db")
-
-# Create database engine with connection pooling settings to prevent stale connections (e.g. from Neon serverless postgres)
-engine = create_engine(
-    DATABASE_URL,
-    pool_pre_ping=True,
-    pool_recycle=300
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    "sqlite:///./notifications.db",
 )
 
-# SessionLocal class for database sessions
+is_sqlite = DATABASE_URL.startswith("sqlite")
+
+engine_kwargs = (
+    {"connect_args": {"check_same_thread": False}}
+    if is_sqlite
+    else {"pool_pre_ping": True, "pool_recycle": 300}
+)
+
+engine = create_engine(DATABASE_URL, **engine_kwargs)
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-# Declarative base for models
 Base = declarative_base()
 
-# Dependency to get db session
+
 def get_db():
     db = SessionLocal()
     try:

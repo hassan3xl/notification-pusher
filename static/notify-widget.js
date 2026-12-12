@@ -1,137 +1,212 @@
 /**
- * QStack Notification Widget SDK
+ * Internal Notification Widget SDK
  * Drop-in real-time notification client.
- * Handles Socket.IO connections, subscriptions, automatic badge updates, and toasts.
+ * Handles Socket.IO connections, authenticated subscriptions, unread history hydration,
+ * mark-as-read, automatic badge updates, and toast notifications.
  */
-(function() {
-    // 1. Load Socket.IO client library dynamically if not present
+(function () {
+    const currentScript =
+        document.currentScript || document.querySelector('script[src*="notify-widget.js"]');
+
     if (typeof io === 'undefined') {
         const script = document.createElement('script');
-        script.src = 'https://cdn.socket.io/4.7.5/socket.io.min.js';
+        const customSocketSrc = currentScript ? currentScript.getAttribute('data-socket-src') : null;
+        script.src = customSocketSrc || 'https://cdn.socket.io/4.7.5/socket.io.min.js';
         script.async = true;
-        script.onload = () => initQStackNotification();
+        script.onload = () => initNotificationWidget(currentScript);
         document.head.appendChild(script);
     } else {
-        initQStackNotification();
+        initNotificationWidget(currentScript);
     }
 
-    function initQStackNotification() {
-        // Find the script tag config attributes
-        const currentScript = document.currentScript || document.querySelector('script[src*="notify-widget.js"]');
-        if (!currentScript) return;
+    function initNotificationWidget(scriptEl) {
+        if (!scriptEl) return;
 
-        const serverUrl = currentScript.getAttribute('data-server') || 'http://localhost:8000';
-        const channel = currentScript.getAttribute('data-channel');
-        const recipient = currentScript.getAttribute('data-recipient');
-        const badgeSelector = currentScript.getAttribute('data-badge-selector');
-        const listSelector = currentScript.getAttribute('data-list-selector');
-        const enableToast = currentScript.getAttribute('data-toast') !== 'false';
+        let defaultOrigin = window.location.origin;
+        try {
+            if (scriptEl.src) {
+                defaultOrigin = new URL(scriptEl.src).origin;
+            }
+        } catch (_) {
+            // fallback to window.location.origin
+        }
 
-        // Establish Socket.IO connection
+        const serverUrl = (scriptEl.getAttribute('data-server') || defaultOrigin).replace(/\/$/, '');
+        const channel = scriptEl.getAttribute('data-channel');
+        const token = scriptEl.getAttribute('data-token');
+        const recipient = scriptEl.getAttribute('data-recipient');
+        const badgeSelector = scriptEl.getAttribute('data-badge-selector');
+        const listSelector = scriptEl.getAttribute('data-list-selector');
+        const enableToast = scriptEl.getAttribute('data-toast') !== 'false';
+        const loadHistory = scriptEl.getAttribute('data-load-history') !== 'false';
+
         const socket = io(serverUrl, {
-            transports: ['websocket', 'polling']
+            transports: ['websocket', 'polling'],
         });
 
         socket.on('connect', () => {
-            console.log('[QStack] Connected to notification server. Socket ID:', socket.id);
             if (channel) {
-                socket.emit('subscribe', { channel: channel });
-                console.log(`[QStack] Subscribed to room/channel: ${channel}`);
+                socket.emit('subscribe', { channel, token });
             }
+            if (loadHistory && token) {
+                hydrateUnreadHistory();
+            }
+        });
+
+        socket.on('subscribe_error', (err) => {
+            console.error('[NotifyWidget] Subscription rejected:', err && err.detail ? err.detail : err);
         });
 
         socket.on('notification', (data) => {
-            // Filter by recipient if data-recipient attribute is configured
-            if (recipient) {
-                const msgRecipient = data.payload ? data.payload.recipient : null;
-                if (msgRecipient && msgRecipient !== recipient) {
-                    return; // Skip notifications meant for someone else
-                }
-            }
+            if (!matchesRecipient(data)) return;
 
-            console.log('[QStack] Live notification received:', data);
+            dispatchNotificationEvent(data);
+            incrementBadges(1);
+            prependNotificationToLists(data);
 
-            // 1. Dispatch custom DOM event for external libraries (like Alpine.js or HTMX)
-            const event = new CustomEvent('qstack:notification', { 
-                detail: data,
-                bubbles: true,
-                cancelable: true
-            });
-            document.dispatchEvent(event);
-
-            // 2. Automatically update notification badge element(s) if selector provided
-            if (badgeSelector) {
-                const badges = document.querySelectorAll(badgeSelector);
-                badges.forEach(badge => {
-                    let count = parseInt(badge.textContent || '0', 10);
-                    if (isNaN(count)) count = 0;
-                    badge.textContent = count + 1;
-                    badge.style.display = 'flex'; // Ensure badge is visible
-                });
-            }
-
-            // 3. Append to list/dropdown if selector provided
-            if (listSelector) {
-                const lists = document.querySelectorAll(listSelector);
-                lists.forEach(list => {
-                    // Remove "No new notifications" placeholder if it exists
-                    const placeholder = list.querySelector('.qstack-no-notifications') || list.querySelector('.text-center');
-                    if (placeholder && placeholder.textContent.toLowerCase().includes('no new')) {
-                        placeholder.remove();
-                    }
-
-                    // Create new list item (customizable & beautiful)
-                    const item = document.createElement('div');
-                    item.className = 'qstack-notification-item';
-                    item.style.padding = '12px 16px';
-                    item.style.borderBottom = '1px solid rgba(255,255,255,0.08)';
-                    item.style.transition = 'all 0.2s ease';
-                    
-                    const titleEl = document.createElement('h4');
-                    titleEl.className = 'text-sm font-semibold text-textLight';
-                    titleEl.style.margin = '0 0 2px 0';
-                    titleEl.style.color = '#f8fafc';
-                    titleEl.textContent = data.title;
-
-                    const bodyEl = document.createElement('p');
-                    bodyEl.className = 'text-xs text-gray-400';
-                    bodyEl.style.margin = '0';
-                    bodyEl.style.color = '#9ca3af';
-                    bodyEl.textContent = data.body;
-
-                    const timeEl = document.createElement('span');
-                    timeEl.className = 'text-[10px] text-gold/60';
-                    timeEl.style.marginTop = '4px';
-                    timeEl.style.display = 'block';
-                    timeEl.style.color = 'rgba(212, 175, 55, 0.6)';
-                    timeEl.textContent = new Date(data.created_at || Date.now()).toLocaleTimeString();
-
-                    item.appendChild(titleEl);
-                    item.appendChild(bodyEl);
-                    item.appendChild(timeEl);
-
-                    // Insert at top of list
-                    list.insertBefore(item, list.firstChild);
-                });
-            }
-
-            // 4. Show real-time glassmorphic toast notification
             if (enableToast) {
-                showPremiumToast(data);
+                showToast(data);
             }
         });
 
-        socket.on('disconnect', () => {
-            console.log('[QStack] Disconnected from notification server.');
-        });
+        function matchesRecipient(data) {
+            if (!recipient) return true;
+            const msgRecipient = data.recipient_id || (data.payload ? data.payload.recipient : null);
+            return !msgRecipient || msgRecipient === recipient;
+        }
+
+        function dispatchNotificationEvent(data) {
+            for (const eventName of ['notify:notification', 'qstack:notification']) {
+                document.dispatchEvent(
+                    new CustomEvent(eventName, {
+                        detail: data,
+                        bubbles: true,
+                        cancelable: true,
+                    })
+                );
+            }
+        }
+
+        async function hydrateUnreadHistory() {
+            try {
+                const res = await fetch(
+                    `${serverUrl}/api/v1/notifications/history?unread_only=true&limit=20`,
+                    {
+                        headers: { Authorization: `Bearer ${token}` },
+                    }
+                );
+                if (!res.ok) return;
+                const items = await res.json();
+                const filtered = items.filter(matchesRecipient);
+                setBadges(filtered.length);
+                if (listSelector) {
+                    const lists = document.querySelectorAll(listSelector);
+                    lists.forEach((list) => {
+                        list.innerHTML = '';
+                    });
+                    // Render oldest first so newest ends up on top via insertBefore
+                    for (let i = filtered.length - 1; i >= 0; i--) {
+                        prependNotificationToLists(filtered[i]);
+                    }
+                }
+            } catch (err) {
+                console.error('[NotifyWidget] Failed to load unread history:', err);
+            }
+        }
+
+        async function markAsRead(notificationId, itemEl) {
+            if (!token || !notificationId) return;
+            try {
+                const res = await fetch(`${serverUrl}/api/v1/notifications/${notificationId}/read`, {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (res.ok && itemEl) {
+                    itemEl.style.opacity = '0.55';
+                    incrementBadges(-1);
+                }
+            } catch (err) {
+                console.error('[NotifyWidget] Failed to mark notification read:', err);
+            }
+        }
+
+        function setBadges(value) {
+            if (!badgeSelector) return;
+            const safeVal = Math.max(0, value);
+            document.querySelectorAll(badgeSelector).forEach((badge) => {
+                badge.textContent = String(safeVal);
+                badge.style.display = safeVal > 0 ? 'flex' : 'none';
+            });
+        }
+
+        function incrementBadges(delta) {
+            if (!badgeSelector) return;
+            document.querySelectorAll(badgeSelector).forEach((badge) => {
+                let count = parseInt(badge.textContent || '0', 10);
+                if (isNaN(count)) count = 0;
+                const next = Math.max(0, count + delta);
+                badge.textContent = String(next);
+                badge.style.display = next > 0 ? 'flex' : 'none';
+            });
+        }
+
+        function prependNotificationToLists(data) {
+            if (!listSelector) return;
+            const lists = document.querySelectorAll(listSelector);
+            lists.forEach((list) => {
+                const placeholder =
+                    list.querySelector('.notify-empty') ||
+                    list.querySelector('.qstack-no-notifications') ||
+                    list.querySelector('.text-center');
+                if (placeholder && placeholder.textContent.toLowerCase().includes('no new')) {
+                    placeholder.remove();
+                }
+
+                const item = document.createElement('div');
+                item.className = 'notify-item';
+                item.style.padding = '12px 16px';
+                item.style.borderBottom = '1px solid rgba(255,255,255,0.08)';
+                item.style.transition = 'all 0.2s ease';
+                item.style.cursor = token ? 'pointer' : 'default';
+
+                const titleEl = document.createElement('h4');
+                titleEl.style.margin = '0 0 2px 0';
+                titleEl.style.fontSize = '14px';
+                titleEl.style.fontWeight = '600';
+                titleEl.style.color = '#f8fafc';
+                titleEl.textContent = data.title;
+
+                const bodyEl = document.createElement('p');
+                bodyEl.style.margin = '0';
+                bodyEl.style.fontSize = '12px';
+                bodyEl.style.color = '#9ca3af';
+                bodyEl.textContent = data.body;
+
+                const timeEl = document.createElement('span');
+                timeEl.style.marginTop = '4px';
+                timeEl.style.display = 'block';
+                timeEl.style.fontSize = '10px';
+                timeEl.style.color = '#94a3b8';
+                timeEl.textContent = new Date(data.created_at || Date.now()).toLocaleTimeString();
+
+                item.appendChild(titleEl);
+                item.appendChild(bodyEl);
+                item.appendChild(timeEl);
+
+                if (token && data.id) {
+                    item.addEventListener('click', () => markAsRead(data.id, item), { once: true });
+                }
+
+                list.insertBefore(item, list.firstChild);
+            });
+        }
     }
 
-    function showPremiumToast(data) {
-        // Create container if not exists
-        let container = document.getElementById('qstack-toast-container');
+    function showToast(data) {
+        let container = document.getElementById('notify-toast-container');
         if (!container) {
             container = document.createElement('div');
-            container.id = 'qstack-toast-container';
+            container.id = 'notify-toast-container';
             container.style.position = 'fixed';
             container.style.bottom = '24px';
             container.style.right = '24px';
@@ -142,26 +217,24 @@
             document.body.appendChild(container);
         }
 
-        // Create Glassmorphism Toast
         const toast = document.createElement('div');
-        toast.style.background = 'rgba(30, 41, 59, 0.8)';
+        toast.style.background = 'rgba(30, 41, 59, 0.9)';
         toast.style.backdropFilter = 'blur(12px)';
         toast.style.webkitBackdropFilter = 'blur(12px)';
         toast.style.border = '1px solid rgba(255, 255, 255, 0.1)';
         toast.style.color = '#f8fafc';
         toast.style.padding = '16px 20px';
         toast.style.borderRadius = '12px';
-        toast.style.boxShadow = '0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.4)';
+        toast.style.boxShadow = '0 10px 25px -5px rgba(0, 0, 0, 0.4)';
         toast.style.width = '320px';
         toast.style.display = 'flex';
         toast.style.flexDirection = 'column';
         toast.style.gap = '4px';
         toast.style.transform = 'translateY(24px)';
         toast.style.opacity = '0';
-        toast.style.transition = 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
+        toast.style.transition = 'all 0.35s cubic-bezier(0.16, 1, 0.3, 1)';
         toast.style.fontFamily = 'system-ui, -apple-system, sans-serif';
 
-        // Toast Header
         const header = document.createElement('div');
         header.style.display = 'flex';
         header.style.justifyContent = 'space-between';
@@ -170,7 +243,7 @@
         const title = document.createElement('strong');
         title.style.fontSize = '14px';
         title.style.fontWeight = '600';
-        title.style.color = '#d4af37'; // Gold
+        title.style.color = '#818cf8';
         title.textContent = data.title;
 
         const closeBtn = document.createElement('button');
@@ -185,13 +258,12 @@
         closeBtn.onclick = () => {
             toast.style.transform = 'translateX(120px)';
             toast.style.opacity = '0';
-            setTimeout(() => toast.remove(), 400);
+            setTimeout(() => toast.remove(), 350);
         };
 
         header.appendChild(title);
         header.appendChild(closeBtn);
 
-        // Toast Body
         const body = document.createElement('p');
         body.style.margin = '0';
         body.style.fontSize = '13px';
@@ -203,18 +275,16 @@
         toast.appendChild(body);
         container.appendChild(toast);
 
-        // Animate in
         setTimeout(() => {
             toast.style.transform = 'translateY(0)';
             toast.style.opacity = '1';
         }, 50);
 
-        // Auto-dismiss
         setTimeout(() => {
             if (toast.parentNode) {
                 toast.style.transform = 'translateX(120px)';
                 toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 400);
+                setTimeout(() => toast.remove(), 350);
             }
         }, 6000);
     }

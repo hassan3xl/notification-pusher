@@ -220,7 +220,7 @@
                                 </span>
                             </div>
                             <div class="flex-1 overflow-y-auto space-y-3 h-64 pr-2" id="live-logs">
-                                <div class="text-xs text-slate-500 italic text-center py-8">{% if user.is_admin %}Listening for system-wide notification events...{% else %}Listening for real-time notifications on channel '${user.username}'...{% endif %}</div>
+                                <div class="text-xs text-slate-500 italic text-center py-8">{% if user.is_admin %}Listening for system-wide notification events...{% else %}Listening for real-time notifications on channel '{{ user.username }}'...{% endif %}</div>
                             </div>
                         </div>
                     </div>
@@ -339,7 +339,7 @@
                             <pre class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 text-xs font-mono text-indigo-300/90 overflow-x-auto" id="python-code">import requests
 
 response = requests.post(
-    "https://notification.mercanest.com.ng/api/v1/notifications/notify",
+    "{{ request.url.scheme }}://{{ request.url.netloc }}/api/v1/notifications/notify",
     headers={
         "X-API-Key": "YOUR_API_KEY",  # Generate in API Keys tab
         "Content-Type": "application/json"
@@ -371,7 +371,7 @@ print(response.json())</pre>
                                 </button>
                             </div>
                             <pre class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 text-xs font-mono text-indigo-300/90 overflow-x-auto" id="node-code">async function sendNotification() {
-  const response = await fetch("https://notification.mercanest.com.ng/api/v1/notifications/notify", {
+  const response = await fetch("{{ request.url.scheme }}://{{ request.url.netloc }}/api/v1/notifications/notify", {
     method: "POST",
     headers: {
       "X-API-Key": "YOUR_API_KEY",  // Generate in API Keys tab
@@ -537,7 +537,7 @@ sendNotification();</pre>
                     <tr class="border-b border-slate-800/60 hover:bg-slate-900/10 transition-colors">
                         <td class="px-6 py-4 font-semibold text-slate-200">${escapeHtml(k.name)}</td>
                         <td class="px-6 py-4 text-xs font-mono select-all text-slate-400">
-                            <span class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1">${escapeHtml(k.key)}</span>
+                            <span class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1">${escapeHtml(k.key_prefix)}...</span>
                         </td>
                         <td class="px-6 py-4 text-xs text-slate-400">${new Date(k.created_at).toLocaleString()}</td>
                         <td class="px-6 py-4">
@@ -580,9 +580,13 @@ sendNotification();</pre>
                 });
                 
                 if (res.ok) {
+                    const created = await res.json();
                     closeCreateKeyModal();
                     loadApiKeys();
                     loadStats();
+                    if (created.key) {
+                        window.prompt('API Key created! Copy it now — it will not be shown again:', created.key);
+                    }
                 } else {
                     const err = await res.json();
                     alert(err.detail || 'Failed to create key.');
@@ -658,6 +662,7 @@ sendNotification();</pre>
         function initLiveSockets() {
             const isAdmin = {{ 'true' if user.is_admin else 'false' }};
             const username = "{{ user.username }}";
+            const socketToken = "{{ socket_token }}";
 
             // Establish socket connection to the server
             const socket = io(window.location.origin, {
@@ -667,9 +672,9 @@ sendNotification();</pre>
             socket.on('connect', () => {
                 console.log('Socket connected.');
                 if (isAdmin) {
-                    socket.emit('subscribe', { channel: 'admin' });
+                    socket.emit('subscribe', { channel: 'admin', token: socketToken });
                 } else {
-                    socket.emit('subscribe', { channel: username });
+                    socket.emit('subscribe', { channel: username, token: socketToken });
                     
                     // Update connection UI for standard users
                     document.getElementById('stat-connections').innerText = 'Connected';
